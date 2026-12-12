@@ -125,9 +125,9 @@ export function defaultIsOfficial(provider: string | undefined): boolean {
 }
 
 /**
- * 中国法定节假日放假日名单，北京时间 YYYY-MM-DD。2026 年国务院放假安排共 33 天，取自 github.com/NateScarlet/holiday-cn。
+ * 中国法定节假日放假日名单，北京时间 YYYY-MM-DD。2026 年按国务院放假安排共 33 天，2027 年按国办发明电〔2026〕10 号共 29 天。
  * 只收放假日，不收调休补班的周末——周末本就全天谷价，补班与否不影响判定。
- * 只内置 2026 年；新年度安排公布后在此补日期。表外年份退化为只认周末，与未加节假日前的行为一致。
+ * 新年度安排公布后在此补日期。表外年份退化为只认周末，与未加节假日前的行为一致。
  */
 const HOLIDAYS_2026: ReadonlySet<string> = new Set([
   // 元旦
@@ -148,6 +148,29 @@ const HOLIDAYS_2026: ReadonlySet<string> = new Set([
   '2026-10-06', '2026-10-07',
 ])
 
+/** 2027 年放假安排：国办发明电〔2026〕10 号，共 29 天。 */
+const HOLIDAYS_2027: ReadonlySet<string> = new Set([
+  // 元旦
+  '2027-01-01', '2027-01-02', '2027-01-03',
+  // 春节
+  '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+  '2027-02-10', '2027-02-11', '2027-02-12', '2027-02-13',
+  // 清明
+  '2027-04-03', '2027-04-04', '2027-04-05',
+  // 劳动节
+  '2027-05-01', '2027-05-02', '2027-05-03', '2027-05-04', '2027-05-05',
+  // 端午
+  '2027-06-09',
+  // 中秋
+  '2027-09-15',
+  // 国庆
+  '2027-10-01', '2027-10-02', '2027-10-03', '2027-10-04', '2027-10-05',
+  '2027-10-06', '2027-10-07',
+])
+
+/** 全部内置放假日，按年份分集合维护，判定只查这一份。 */
+const HOLIDAYS: ReadonlySet<string> = new Set([...HOLIDAYS_2026, ...HOLIDAYS_2027])
+
 /**
  * 时刻是否处于梁文峰时间。纯 UTC+8 数学换算，与系统时区无关，本机时钟/时区不可信。
  * 红线：周末与中国法定节假日全天谷价，仅工作日有峰。
@@ -160,7 +183,7 @@ export function isPeakBeijing(timeMs: number, peak: Partial<PeakWindow> = DEFAUL
   // 用 getUTC* 拼北京日历日，不用 toISOString：无效时间戳上后者抛 RangeError，getUTC* 只会拼出不命中的串
   const month = String(d.getUTCMonth() + 1).padStart(2, '0')
   const dayOfMonth = String(d.getUTCDate()).padStart(2, '0')
-  if (HOLIDAYS_2026.has(`${d.getUTCFullYear()}-${month}-${dayOfMonth}`)) return false
+  if (HOLIDAYS.has(`${d.getUTCFullYear()}-${month}-${dayOfMonth}`)) return false
   const days = peak.days
   if (Array.isArray(days) && days.length > 0 && !days.includes(day)) return false
   const hour = d.getUTCHours()

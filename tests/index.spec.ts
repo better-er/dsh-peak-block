@@ -51,6 +51,28 @@ describe('isPeakBeijing', () => {
   it('调休补班的周六仍全天谷', () => {
     expect(isPeakBeijing(beijing(2026, 2, 14, 10))).toBe(false)
   })
+  it('2027 元旦周五全天谷', () => {
+    expect(isPeakBeijing(beijing(2027, 1, 1, 10))).toBe(false)
+  })
+  it('2027 春节假期内周一全天谷', () => {
+    expect(isPeakBeijing(beijing(2027, 2, 8, 10))).toBe(false)
+  })
+  it('2027 春节补班的周日仍全天谷', () => {
+    expect(isPeakBeijing(beijing(2027, 2, 14, 10))).toBe(false)
+  })
+  it('2027 春节假期结束后的周一恢复为峰', () => {
+    expect(isPeakBeijing(beijing(2027, 2, 15, 10))).toBe(true)
+  })
+  it('2027 劳动节假期内周二全天谷', () => {
+    expect(isPeakBeijing(beijing(2027, 5, 4, 10))).toBe(false)
+  })
+  it('2027 端午与中秋单日均为谷', () => {
+    expect(isPeakBeijing(beijing(2027, 6, 9, 10))).toBe(false)
+    expect(isPeakBeijing(beijing(2027, 9, 15, 10))).toBe(false)
+  })
+  it('2027 国庆假期内周二全天谷', () => {
+    expect(isPeakBeijing(beijing(2027, 10, 5, 10))).toBe(false)
+  })
   it('无效时间戳按谷处理且不抛', () => {
     expect(isPeakBeijing(NaN)).toBe(false)
     expect(isPeakBeijing(Infinity)).toBe(false)
