@@ -31,11 +31,6 @@ interface WebServerFace {
   }): () => void
 }
 
-/** connection 服务的最小面，仅用请求信任判定。 */
-interface ConnectionFace {
-  requestRejection(request: { headers: IncomingMessage['headers'] }): 401 | 403 | undefined
-}
-
 /** 可注入上下文的最小面。 */
 interface Injectable {
   inject(deps: string[], callback: (scope: unknown) => void): unknown
@@ -43,7 +38,6 @@ interface Injectable {
 
 /** 注入作用域的最小面。 */
 interface Scope {
-  connection: ConnectionFace
   webServer: WebServerFace
   effect(callback: () => (() => void) | undefined, label: string): unknown
 }
@@ -65,7 +59,7 @@ const JSON_MIME = 'application/json'
 class PayloadTooLargeError extends Error {}
 
 /**
- * 挂载一条 RPC 通道。webServer 或 connection 缺席时不挂载，其余功能不受影响。
+ * 挂载一条 RPC 通道。webServer 缺席时不挂载，其余功能不受影响。
  * @param ctx - 插件上下文。
  * @param channel - 绝对通道前缀，例如 /dsh-pause。
  * @param handler - 端点处理器。
@@ -73,13 +67,13 @@ class PayloadTooLargeError extends Error {}
  */
 export function mountRpcChannel(ctx: Injectable, channel: string, handler: RpcChannelHandler, options: MountOptions = {}): void {
   const maxBodyBytes = options.maxBodyBytes ?? MAX_BODY_BYTES
-  ctx.inject(['connection', 'webServer'], (raw) => {
+  ctx.inject(['webServer'], (raw) => {
     const scope = raw as Scope
     scope.effect(
       () => scope.webServer.register({
         kind: 'prefix',
         path: channel,
-        handler: (req, res) => serve(scope.connection, channel, handler, maxBodyBytes, req, res),
+        handler: (req, res) => serve(channel, handler, maxBodyBytes, req, res),
       }),
       `${channel}: rpc channel`,
     )
@@ -87,8 +81,7 @@ export function mountRpcChannel(ctx: Injectable, channel: string, handler: RpcCh
 }
 
 /**
- * 处理一次 HTTP 请求：信任与鉴权、端点解析、信封校验、结果回写。
- * @param connection - connection 服务，用其信任判定。
+ * 处理一次 HTTP 请求：端点解析、信封校验、结果回写。鉴权由 webServer 在派发前完成。
  * @param channel - 本通道前缀。
  * @param handler - 端点处理器。
  * @param maxBodyBytes - 请求体字节上限。
@@ -96,19 +89,12 @@ export function mountRpcChannel(ctx: Injectable, channel: string, handler: RpcCh
  * @param res - node 响应。
  */
 async function serve(
-  connection: ConnectionFace,
   channel: string,
   handler: RpcChannelHandler,
   maxBodyBytes: number,
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void> {
-  const rejection = connection.requestRejection(req)
-  if (rejection !== undefined) {
-    res.writeHead(rejection)
-    res.end(rejection === 401 ? 'unauthorized' : 'forbidden')
-    return
-  }
   if (req.method !== 'POST') return missing(res)
   const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
   const prefix = `${channel}/`
