@@ -1,6 +1,6 @@
 {
   "name": "dsh-peak-block",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "「DSH·禁止梁文峰」：拦截官方 DeepSeek API 请求：北京时间工作日高峰时段 09:00-12:00、14:00-18:00，中国法定节假日全天谷价不拦截，自动拦截发往官方 provider `deepseek-official` 与 `deepseek-account` 的模型请求，可切换到第三方中转或预留的本机转 API 端口，未配置则阻止并把未发出的消息放回输入框；非高峰不拦、正常走官方，避开高峰双倍计价。标准可安装 dsh 插件，host 与浏览器双半身，设置经 cordis 配置文件注入。",
   "homepage": "https://space.bilibili.com/497200545",
   "keywords": [
