@@ -61,7 +61,7 @@
     "docs/",
     "icon.svg"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "tsdown",
     "prepare": "tsdown",
